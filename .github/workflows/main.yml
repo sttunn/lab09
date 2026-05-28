@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build Docker image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        tags: logger:ci
+        push: false
+        load: true
+
+    - name: Smoke test (run image, write log)
+      run: |
+        mkdir -p $PWD/logs
+        echo -e "alpha\nbeta\ngamma" | docker run -i \
+          -v "$PWD/logs:/home/logs" logger:ci
+        echo "--- log.txt ---"
+        cat logs/log.txt
